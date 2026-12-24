@@ -113,18 +113,17 @@ public partial class SettingsWindow : Window
         Close();
     }
 
-    private void CancelButton_Click(object sender, RoutedEventArgs e)
+    protected override void OnClosed(EventArgs e)
     {
-        // Undo the live theme preview. Without this, Cancel would leave the app in a theme the
-        // user explicitly backed out of, and the settings file would disagree with the window.
-        if (_settings.Theme != _themeOnOpen)
+        // Undo the live theme preview unless Save was pressed. Here rather than on the Cancel
+        // button, so the title bar's X and Alt+F4 back out of it too. Otherwise the app stays in a
+        // theme the user backed out of, and the settings file disagrees with the window.
+        if (DialogResult != true)
         {
-            _settings.Theme = _themeOnOpen;
+            ThemeService.Apply(_themeOnOpen);
         }
 
-        ThemeService.Apply(_themeOnOpen);
-        DialogResult = false;
-        Close();
+        base.OnClosed(e);
     }
 
     private sealed record ThemeChoice(AppTheme Value, string Label);

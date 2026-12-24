@@ -68,24 +68,36 @@ internal static class ImageDecoding
                 $"The photo is larger than the {MaximumFileSizeBytes / 1024 / 1024} MiB safety limit.");
         }
 
-        BitmapDecoder decoder;
+        // The whole read sits inside this try, not just opening the decoder. Windows decodes pixels
+        // lazily, so a photo damaged past its header opens cleanly and only fails further down, with
+        // a FileFormatException that no caller treats as recoverable. One such photo closed the app.
         try
         {
-            decoder = BitmapDecoder.Create(
-                stream,
-                BitmapCreateOptions.PreservePixelFormat,
-                BitmapCacheOption.None);
+            return ReadPhoto(stream, fullPath, extension, maximumLongEdge);
         }
         catch (Exception exception) when (exception is FileFormatException
                                           or NotSupportedException
                                           or InvalidOperationException
                                           or ArgumentException
+                                          or OverflowException
                                           or System.Runtime.InteropServices.COMException)
         {
             throw new InvalidDataException(
                 "Windows could not decode this file as a valid photo. The file may be damaged or its codec may be unavailable.",
                 exception);
         }
+    }
+
+    private static DecodedPhoto ReadPhoto(
+        FileStream stream,
+        string fullPath,
+        string extension,
+        int? maximumLongEdge)
+    {
+        var decoder = BitmapDecoder.Create(
+            stream,
+            BitmapCreateOptions.PreservePixelFormat,
+            BitmapCacheOption.None);
 
         if (decoder.Frames.Count == 0)
         {
@@ -129,7 +141,7 @@ internal static class ImageDecoding
         return new DecodedPhoto(
             fullPath,
             stream.Length,
-            GetFormatName(decoder),
+            GetFormatName(decoder, extension),
             displayWidth,
             displayHeight,
             source,
@@ -408,7 +420,7 @@ internal static class ImageDecoding
         return materialized;
     }
 
-    private static string GetFormatName(BitmapDecoder decoder) => decoder switch
+    private static string GetFormatName(BitmapDecoder decoder, string extension) => decoder switch
     {
         JpegBitmapDecoder => "JPEG",
         PngBitmapDecoder => "PNG",
@@ -416,7 +428,8 @@ internal static class ImageDecoding
         GifBitmapDecoder => "GIF",
         TiffBitmapDecoder => "TIFF",
         WmpBitmapDecoder => "JPEG XR",
-        _ => decoder.CodecInfo?.FriendlyName ?? "Image",
+        // The codec's own name is "Microsoft HEIF Decoder", which is not what anybody calls a photo.
+        _ => extension.TrimStart('.').ToUpperInvariant(),
     };
 
     private static void Freeze(BitmapSource source)

@@ -32,6 +32,8 @@ internal sealed class UpdateViewModel : ObservableObject
     private readonly Func<IUpdateService> _createService;
     private readonly Action<Exception> _reportUnexpectedFailure;
     private readonly Func<string, bool> _confirmInstall;
+    private readonly Func<bool> _isAppBusy;
+    private readonly Action<string> _startInstaller;
 
     private AvailableUpdate? _ready;
     private VerifiedInstaller? _verified;
@@ -42,11 +44,15 @@ internal sealed class UpdateViewModel : ObservableObject
     public UpdateViewModel(
         Func<IUpdateService>? createService = null,
         Action<Exception>? reportUnexpectedFailure = null,
-        Func<string, bool>? confirmInstall = null)
+        Func<string, bool>? confirmInstall = null,
+        Func<bool>? isAppBusy = null,
+        Action<string>? startInstaller = null)
     {
         _createService = createService ?? (() => new UpdateService(UpdateService.DefaultRepositorySlug));
         _reportUnexpectedFailure = reportUnexpectedFailure ?? (_ => { });
         _confirmInstall = confirmInstall ?? (_ => true);
+        _isAppBusy = isAppBusy ?? (() => false);
+        _startInstaller = startInstaller ?? StartInstaller;
         UpdateCommand = new RelayCommand(async () => await RunAsync().ConfigureAwait(true), () => !_busy);
     }
 
@@ -124,7 +130,25 @@ internal sealed class UpdateViewModel : ObservableObject
         // A second press once an update is verified and waiting means "install it now".
         if (_ready is not null && _verified is not null)
         {
-            await LaunchInstallerAsync(_verified).ConfigureAwait(true);
+            // Installing closes the app, and an app shutdown cannot be cancelled. Closing in the
+            // middle of a build would throw the PDF away whatever the closing prompt was told.
+            if (_isAppBusy())
+            {
+                UpdateStatus = "Wait for your photos to finish, or cancel, then install.";
+                return;
+            }
+
+            // Busy while the download is hashed again, so a double click cannot start two installers.
+            SetBusy(true);
+            try
+            {
+                await LaunchInstallerAsync(_verified).ConfigureAwait(true);
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+
             return;
         }
 
@@ -260,15 +284,7 @@ internal sealed class UpdateViewModel : ObservableObject
         {
             await using (verified)
             {
-                // /FROMAPP tells the installer this application is closing right now, so it waits
-                // for the single-instance mutex instead of giving up the instant it finds it held.
-                // Without it the update was a race against WPF shutdown, and losing meant the app
-                // closed and the installer refused to run.
-                Process.Start(new ProcessStartInfo(installerPath)
-                {
-                    Arguments = "/FROMAPP",
-                    UseShellExecute = true,
-                });
+                _startInstaller(installerPath);
             }
         }
         catch (Exception failure)
@@ -279,6 +295,19 @@ internal sealed class UpdateViewModel : ObservableObject
         }
 
         System.Windows.Application.Current?.Shutdown();
+    }
+
+    private static void StartInstaller(string installerPath)
+    {
+        // /FROMAPP tells the installer this application is closing right now, so it waits
+        // for the single-instance mutex instead of giving up the instant it finds it held.
+        // Without it the update was a race against WPF shutdown, and losing meant the app
+        // closed and the installer refused to run.
+        Process.Start(new ProcessStartInfo(installerPath)
+        {
+            Arguments = "/FROMAPP",
+            UseShellExecute = true,
+        });
     }
 
     private void SetBusy(bool busy)

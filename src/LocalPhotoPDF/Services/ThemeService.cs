@@ -45,25 +45,7 @@ internal static class ThemeService
             return;
         }
 
-        var merged = application.Resources.MergedDictionaries;
-        var replacement = new ResourceDictionary { Source = source };
-
-        // Replace the palette in place rather than clearing and re-adding. Every brush is
-        // referenced with DynamicResource, so live windows repaint themselves; clearing first
-        // would briefly leave those lookups unresolved.
-        var existing = merged.FirstOrDefault(d =>
-            d.Source is not null &&
-            (d.Source.OriginalString.EndsWith("Dark.xaml", StringComparison.OrdinalIgnoreCase) ||
-             d.Source.OriginalString.EndsWith("Light.xaml", StringComparison.OrdinalIgnoreCase)));
-
-        if (existing is null)
-        {
-            merged.Insert(0, replacement);
-        }
-        else
-        {
-            merged[merged.IndexOf(existing)] = replacement;
-        }
+        SwapPalette(application.Resources.MergedDictionaries, new ResourceDictionary { Source = source });
 
         // Keep the native chrome in step. This is the half that caused the original bug.
         //
@@ -75,6 +57,34 @@ internal static class ThemeService
 #pragma warning disable WPF0001
         application.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
 #pragma warning restore WPF0001
+    }
+
+    /// <summary>
+    /// Replaces the palette in place rather than clearing and re-adding. Every brush is referenced
+    /// with DynamicResource, so live windows repaint themselves; clearing first would briefly leave
+    /// those lookups unresolved.
+    /// </summary>
+    /// <remarks>
+    /// The match includes the folder on purpose. Setting ThemeMode puts the framework's own
+    /// "Themes/Fluent.Dark.xaml" at the front of the same list, and matching on "Dark.xaml" alone
+    /// replaced that one. The app's dark palette then stayed last in the list, where it wins, so
+    /// choosing Light left the window dark with black labels on it.
+    /// </remarks>
+    internal static void SwapPalette(IList<ResourceDictionary> merged, ResourceDictionary replacement)
+    {
+        var existing = merged.FirstOrDefault(d =>
+            d.Source is not null &&
+            (d.Source.OriginalString.EndsWith(DarkDictionary, StringComparison.OrdinalIgnoreCase) ||
+             d.Source.OriginalString.EndsWith(LightDictionary, StringComparison.OrdinalIgnoreCase)));
+
+        if (existing is null)
+        {
+            merged.Add(replacement);
+        }
+        else
+        {
+            merged[merged.IndexOf(existing)] = replacement;
+        }
     }
 
     /// <summary>

@@ -36,7 +36,7 @@
                 <TextBlock Margin="0,6,0,0"
                            FontSize="12"
                            Style="{StaticResource MutedTextStyle}"
-                           Text="Dark by default. The change applies as soon as you save." />
+                           Text="Dark by default. You see the change straight away, and Cancel puts it back." />
             </StackPanel>
         </Border>
 
@@ -116,8 +116,7 @@
                     MinWidth="110"
                     Style="{StaticResource QuietButtonStyle}"
                     Content="Cancel"
-                    IsCancel="True"
-                    Click="CancelButton_Click" />
+                    IsCancel="True" />
             <Button x:Name="SaveButton"
                     Margin="10,0,0,0"
                     MinWidth="130"

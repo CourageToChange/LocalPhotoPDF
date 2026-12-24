@@ -179,9 +179,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (Keyboard.Modifiers == ModifierKeys.Alt && _viewModel.SelectedPhoto is { } photo)
+        // Alt+Down in a dropdown is the Windows shortcut that opens it, so leave it alone there.
+        if (Keyboard.Modifiers == ModifierKeys.Alt
+            && _viewModel.SelectedPhoto is { } photo
+            && FindAncestor<ComboBox>(e.OriginalSource as DependencyObject) is null)
         {
-            var command = e.Key switch
+            var command = PressedKey(e.Key, e.SystemKey) switch
             {
                 Key.Up => _viewModel.MoveUpCommand,
                 Key.Down => _viewModel.MoveDownCommand,
@@ -195,6 +198,12 @@ public partial class MainWindow : Window
             }
         }
     }
+
+    /// <summary>
+    /// The key that was really pressed. While Alt is held Windows sends a system key message, and
+    /// WPF then reports <see cref="Key.System"/> and puts the real key in SystemKey.
+    /// </summary>
+    internal static Key PressedKey(Key key, Key systemKey) => key == Key.System ? systemKey : key;
 
     private async Task ChooseAndImportPhotosAsync()
     {

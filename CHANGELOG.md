@@ -5,6 +5,33 @@ All notable changes to LocalPhotoPDF are recorded here.
 This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and the format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.4] — 2026-12-24
+
+### Fixed
+
+- **Light mode did not work.** Choosing Light left the window dark with black text on it, so
+  most of it could not be read. Light now gives you a bright window.
+- **One damaged photo could close the app.** A photo that was damaged further in than its first
+  few bytes got past the checks, and the app closed and took your list with it. The damaged
+  photo is now named in a message and everything else stays where it was.
+- **Alt+Up and Alt+Down now move the selected photo.** The shortcut was there but never did
+  anything.
+- **A PC with no app for opening PDFs no longer closes LocalPhotoPDF** when you ask to open the
+  finished file. You get a message instead.
+- **Clicking Install twice could start two installers**, and installing an update while a PDF
+  was being made threw that PDF away.
+- **Closing Settings with the X kept a theme you were only trying out.** It now goes back to
+  the one you had.
+- In dark mode, buttons you cannot use yet were white boxes, and the details of the selected
+  photo were hard to read. At the smallest window size the settings ran off the right edge.
+- If a photo has been moved or deleted since you added it, the message now says which one.
+
+### Changed
+
+- **The drop area shrinks to one line once you have added photos**, so the list gets the room.
+- Buttons have rounded corners, and phone photos say HEIC where they used to say "Microsoft
+  HEIF Decoder".
+
 ## [1.1.3] — 2026-11-01
 
 ### Fixed
@@ -152,6 +179,7 @@ package a binary containing that path.
 
 I would rather have that written down than not.
 
+[1.1.4]: https://github.com/CourageToChange/LocalPhotoPDF/releases/tag/v1.1.4
 [1.1.3]: https://github.com/CourageToChange/LocalPhotoPDF/releases/tag/v1.1.3
 [1.1.2]: https://github.com/CourageToChange/LocalPhotoPDF/releases/tag/v1.1.2
 [1.1.1]: https://github.com/CourageToChange/LocalPhotoPDF/releases/tag/v1.1.1

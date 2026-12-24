@@ -74,7 +74,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
         // Kept as its own view model rather than folded in here: this class is already the largest
         // file in the project, and the update flow shares none of its state.
-        Update = new UpdateViewModel(confirmInstall: PromptToInstallUpdate);
+        Update = new UpdateViewModel(confirmInstall: PromptToInstallUpdate, isAppBusy: () => IsBusy);
 
         _pageSize = Enum.IsDefined(settings.PageSize) ? settings.PageSize : PdfPageSize.A4;
         _margin = Enum.IsDefined(settings.Margin) ? settings.Margin : PdfMargin.FiveMillimeters;
@@ -82,9 +82,9 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
         PageSizeChoices =
         [
-            new(PdfPageSize.A4, "A4 — automatic orientation", "Fits each photo to an A4 portrait or landscape page."),
+            new(PdfPageSize.A4, "A4, automatic orientation", "Fits each photo to an A4 portrait or landscape page."),
             new(PdfPageSize.MatchPhoto, "Match each photo", "Makes every PDF page match its photo's proportions."),
-            new(PdfPageSize.Letter, "US Letter — automatic orientation", "Fits each photo to a US Letter portrait or landscape page."),
+            new(PdfPageSize.Letter, "US Letter, automatic orientation", "Fits each photo to a US Letter portrait or landscape page."),
         ];
         MarginChoices =
         [
@@ -806,7 +806,9 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
             or InvalidDataException
             or NotSupportedException
             or InvalidOperationException
-            or System.Runtime.InteropServices.COMException
+            // The base of COMException, and also of the Win32Exception that Process.Start raises
+            // when Windows has no app to open a PDF with.
+            or System.Runtime.InteropServices.ExternalException
             or OutOfMemoryException;
     }
 
@@ -817,6 +819,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
             PdfTemporaryFileCleanupException => exception.Message,
             UnauthorizedAccessException => "Windows denied access to that location. Choose a folder you can write to and try again.",
             DirectoryNotFoundException => "That folder no longer exists. Choose another location and try again.",
+            FileNotFoundException missing when !string.IsNullOrEmpty(missing.FileName) =>
+                $"{Path.GetFileName(missing.FileName)} can no longer be found.",
             FileNotFoundException => "One of the selected files can no longer be found.",
             IOException => "Windows could not read or write the file. Check that it is not open in another app and that there is enough free disk space.",
             NotSupportedException => "This photo format is not available through Windows on this PC. A matching Windows image codec may need to be installed.",

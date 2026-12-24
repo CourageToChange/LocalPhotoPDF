@@ -67,7 +67,7 @@
                 <TextBlock FontSize="25" FontWeight="SemiBold" Text="LocalPhotoPDF" />
                 <TextBlock Margin="0,3,0,0"
                            Style="{StaticResource MutedTextStyle}"
-                           Text="Turn photos into a clean PDF — privately on your PC." />
+                           Text="Turn photos into a clean PDF, privately on your PC." />
             </StackPanel>
 
             <Button x:Name="AddPhotosButton"
@@ -145,7 +145,8 @@
 
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="540" />
+                <!-- 520 is the most that still fits beside the settings at the smallest window. -->
+                <ColumnDefinition Width="*" MinWidth="520" />
                 <ColumnDefinition Width="20" />
                 <ColumnDefinition Width="320" />
             </Grid.ColumnDefinitions>
@@ -185,20 +186,37 @@
                     </Grid>
 
                     <Grid Grid.Row="1"
-                          Height="112"
                           Margin="0,0,0,14"
                           IsEnabled="{Binding CanEdit}"
                           MouseLeftButtonUp="DropZone_MouseLeftButtonUp"
                           Cursor="Hand"
                           AutomationProperties.Name="Photo drop zone"
                           AutomationProperties.HelpText="Drop photo files here or activate to browse.">
+                        <!-- Full size until there are photos, then one line, so the list gets the room. -->
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Setter Property="Height" Value="112" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasPhotos}" Value="True">
+                                        <Setter Property="Height" Value="48" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
                         <Rectangle Fill="Transparent"
                                    Stroke="{StaticResource AccentBrush}"
                                    StrokeThickness="1.5"
                                    StrokeDashArray="4,3"
                                    RadiusX="10"
                                    RadiusY="10" />
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   Style="{StaticResource MutedTextStyle}"
+                                   Text="Drop more photos here or click to browse"
+                                   Visibility="{Binding HasPhotos, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <StackPanel HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Visibility="{Binding IsEmpty, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock HorizontalAlignment="Center"
                                        FontSize="16"
                                        FontWeight="SemiBold"
@@ -252,6 +270,30 @@
                                     <Setter Property="Padding" Value="0" />
                                     <Setter Property="Margin" Value="0,0,0,8" />
                                     <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                    <!-- Selection shows as an outline. The default grey fill left
+                                         the photo details at about 3.3 to 1 in dark mode. -->
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Row"
+                                                        Background="Transparent"
+                                                        BorderBrush="Transparent"
+                                                        BorderThickness="2"
+                                                        CornerRadius="9">
+                                                    <ContentPresenter />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource ForegroundBrush}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
                                 </Style>
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
@@ -358,9 +400,12 @@
             </Border>
 
             <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="20">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                <!-- Reaches into the card's padding so the scroll bar sits beside the dropdowns
+                     instead of on top of them. -->
+                <ScrollViewer Margin="0,0,-16,0"
+                              HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto">
-                    <Grid>
+                    <Grid Margin="0,0,16,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
