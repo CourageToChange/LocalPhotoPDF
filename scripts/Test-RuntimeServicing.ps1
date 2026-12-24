@@ -91,6 +91,9 @@ if ($checkOutput -notmatch $sdkPattern) {
 foreach ($runtime in $expectedRuntimes.GetEnumerator()) {
     $family = [string] $runtime.Key
     $bundled = [string] $runtime.Value
+    # Only patches of the major version the app is built on. Once .NET 11 was on the build machine,
+    # a fully patched 10.0.16 was reported as behind 11.0.1.
+    $major = ([version] $bundled).Major
 
     $latest = $null
     $patchPattern = '(?m)^\s*{0}\s+(\S+)\s+Patch\s+(\S+)\s+is available\.\s*$' -f `
@@ -99,13 +102,13 @@ foreach ($runtime in $expectedRuntimes.GetEnumerator()) {
 
     foreach ($m in [Regex]::Matches($checkOutput, $patchPattern)) {
         $candidate = $m.Groups[2].Value
-        if ($null -eq $latest -or ([version] $candidate) -gt ([version] $latest)) {
+        if (([version] $candidate).Major -eq $major -and ($null -eq $latest -or ([version] $candidate) -gt ([version] $latest))) {
             $latest = $candidate
         }
     }
     foreach ($m in [Regex]::Matches($checkOutput, $uptodatePattern)) {
         $candidate = $m.Groups[1].Value
-        if ($null -eq $latest -or ([version] $candidate) -gt ([version] $latest)) {
+        if (([version] $candidate).Major -eq $major -and ($null -eq $latest -or ([version] $candidate) -gt ([version] $latest))) {
             $latest = $candidate
         }
     }
@@ -115,7 +118,7 @@ foreach ($runtime in $expectedRuntimes.GetEnumerator()) {
     }
 
     if (([version] $bundled) -lt ([version] $latest)) {
-        throw "The bundled $family $bundled runtime is BEHIND the latest available patch $latest. Bump RuntimeFrameworkVersion in srcocalphotopdfocalphotopdf.csproj, restore, and cut a release."
+        throw "The bundled $family $bundled runtime is BEHIND the latest available patch $latest. Bump RuntimeFrameworkVersion in src/LocalPhotoPDF/LocalPhotoPDF.csproj, restore, and cut a release."
     }
 
     Write-Host ("  {0}: bundling {1}, latest available {2}" -f $family, $bundled, $latest)
