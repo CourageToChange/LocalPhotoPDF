@@ -32,6 +32,12 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Buttons have rounded corners, and phone photos say HEIC where they used to say "Microsoft
   HEIF Decoder".
 
+### Security
+
+- **The bundled .NET runtime moves from 10.0.14 up to 10.0.16**, which carries Microsoft's
+  November and December security fixes. LocalPhotoPDF has its own copy of the runtime, so they
+  can only reach you through a new release.
+
 ## [1.1.3] — 2026-11-01
 
 ### Fixed
